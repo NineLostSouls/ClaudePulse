@@ -10,13 +10,16 @@ import SwiftUI
 
 struct MenuBarLabel: View {
     var activeCount: Int
-    var hasState: Bool
 
     var body: some View {
         Label {
-            Text(hasState ? "\(activeCount) active" : "Pulse")
+            Text(activeCount > 0 ? "\(activeCount) active" : "Pulse")
         } icon: {
-            Image(systemName: activeCount > 0 ? "sparkles" : "sparkles.circle.dashed")
+            // One symbol, always visible — color + fill carry the state:
+            // dim gray when idle, pink fill when something is running.
+            Image(systemName: "sparkles")
+                .symbolVariant(activeCount > 0 ? .fill : .none)
+                .foregroundStyle(activeCount > 0 ? .pink : .secondary)
         }
     }
 }
