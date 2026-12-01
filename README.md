@@ -18,7 +18,7 @@ Claude Code keeps (undocumented) state files on disk. Claude Pulse watches them:
 | `~/.claude/projects/<cwd>/<sessionId>.jsonl` | The transcript. Tailled incrementally (byte-offset per session) to extract the latest assistant action. |
 
 - A 5-second timer plus FSEvents on the three directories drive re-scans; liveness is checked with `kill(pid, 0)`.
-- When anything changes, the app writes a small bridge file (`~/Library/Containers/com.claudepulse.ClaudePulse/Data/state.json` — i.e. inside the app's container, where a sandboxed widget can reach it) and calls `WidgetCenter.reloadTimelines(ofKind:)`. The widget re-reads the bridge file and also self-refreshes every 15 s as a backstop.
+- When anything changes, the app writes a small bridge file (`~/Library/Containers/com.claudepulse.ClaudePulse.ClaudePulseWidget/Data/state.json` — inside the widget extension's own container) and calls `WidgetCenter.reloadTimelines(ofKind:)`. The widget re-reads the bridge file and also self-refreshes every 15 s as a backstop.
 
 **Caveat**: these file formats are not a documented, versioned API — they can change or move in future Claude Code releases. All decoding is defensive (every field optional, unknown values tolerated) and paths are centralized in `Shared/PulsePaths.swift`, so a breakage should degrade gracefully rather than crash, and is a one-file fix.
 
@@ -26,7 +26,9 @@ Claude Code keeps (undocumented) state files on disk. Claude Pulse watches them:
 
 Xcode 26+. Open `ClaudePulse.xcodeproj`, pick the **ClaudePulse** scheme, run. (Deployment target macOS 14.0 — the floor for desktop widgets and `@Observable`.)
 
-Sandboxing is deliberately split: the **widget extension is sandboxed** — on macOS 27, PlugInKit silently refuses to register a widget extension that isn't signed with the app-sandbox entitlement, and it will never appear in the gallery without it. The **host app is not sandboxed**: the whole point is reading `~/.claude`, which a sandbox would forbid. Because a sandboxed extension runs inside the host's container, the non-sandboxed host writes the bridge file into that same container and the widget reads it back. The non-sandboxed host means the app can't be distributed via the Mac App Store; sign with a Developer ID / ad hoc and run from anywhere.
+**Dev-time gotcha**: replacing the installed app (`rm -rf /Applications/ClaudePulse.app` + copy) re-registers the widget extension with a *new* PlugInKit registration, and a widget already placed on the desktop keeps pointing at the old one — it then shows the "isn't running" state forever, even though the app is healthy. Remedy: remove the widget from the desktop and add it again after any such reinstall.
+
+Sandboxing is deliberately split: the **widget extension is sandboxed** — on macOS 27, PlugInKit silently refuses to register a widget extension that isn't signed with the app-sandbox entitlement, and it will never appear in the gallery without it. The **host app is not sandboxed**: the whole point is reading `~/.claude`, which a sandbox would forbid. A sandboxed widget extension runs in its *own* container (not the host's), so the bridge file lives inside that extension container — the extension's own home, which its sandbox lets it read — and the non-sandboxed host writes there freely (same user, no restrictions). This deliberately avoids App Groups, which would force Xcode to register the group against a developer account. The non-sandboxed host means the app can't be distributed via the Mac App Store; sign with a Developer ID / ad hoc and run from anywhere.
 
 ## Layout
 
