@@ -28,7 +28,8 @@ struct ClaudePulseApp: App {
                 .environment(appState)
         } label: {
             MenuBarLabel(
-                activeCount: appState.sessions.filter { $0.isActive }.count
+                activeCount: appState.sessions.filter { $0.isActive }.count,
+                pulsePhase: appState.pulsePhase
             )
             // The label is always visible, so this fires at launch —
             // the window content only appears when the icon is clicked.

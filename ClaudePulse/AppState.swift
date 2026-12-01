@@ -33,6 +33,14 @@ final class AppState {
     @ObservationIgnored private var lastActions: [String: String?] = [:]
     @ObservationIgnored private var lastPublished: [PulseSession] = []
 
+    /// Phase (0…1) of the menu-bar icon's breathing pulse, driven at ~30 fps
+    /// while at least one session is active. The menu bar flattens SwiftUI
+    /// and SF Symbol effects to a static image, so the "breathe" is emulated
+    /// by redrawing the symbol at an animated scale each frame.
+    private(set) var pulsePhase: Double = 0
+
+    @ObservationIgnored private var pulseTask: Task<Void, Never>?
+
     var activeCount: Int { sessions.filter { $0.isActive }.count }
 
     // MARK: - Start/stop
@@ -49,8 +57,32 @@ final class AppState {
     func stop() {
         timer?.invalidate()
         timer = nil
+        pulseTask?.cancel()
+        pulseTask = nil
+        pulsePhase = 0
         dirSources.forEach { $0.cancel() }
         dirSources.removeAll()
+    }
+
+    /// Start or stop the pulse driver. The phase is derived from the wall
+    /// clock, so the breathing never drifts and a session starting or
+    /// ending mid-cycle is invisible.
+    private func setPulse(_ active: Bool) {
+        if active {
+            guard pulseTask == nil else { return }
+            pulseTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(33))
+                    guard let self, !Task.isCancelled else { return }
+                    self.pulsePhase = (Date.now.timeIntervalSinceReferenceDate / 1.6)
+                        .truncatingRemainder(dividingBy: 1)
+                }
+            }
+        } else {
+            pulseTask?.cancel()
+            pulseTask = nil
+            pulsePhase = 0
+        }
     }
 
     private func watchDirectories() {
@@ -108,6 +140,9 @@ final class AppState {
         sessions = enriched
         lastPublished = enriched
         lastScanAt = Date()
+
+        // The menu-bar icon pulses while anything is active.
+        setPulse(activeCount > 0)
 
         if changed {
             StateBridge.write(PulseState(generatedAt: Date(), sessions: enriched))

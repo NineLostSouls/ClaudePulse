@@ -10,6 +10,8 @@ import SwiftUI
 
 struct MenuBarLabel: View {
     var activeCount: Int
+    /// 0…1 breathing-pulse phase from `AppState.pulsePhase`.
+    var pulsePhase: Double = 0
 
     private var isActive: Bool { activeCount > 0 }
 
@@ -33,18 +35,30 @@ struct MenuBarLabel: View {
             base.isTemplate = true
             return base
         }
-        // Active: draw the symbol, fill it pink, and opt out of template
-        // rendering so the menu bar keeps the color.
+        // Active: the menu bar flattens SF Symbol animation to a static
+        // image, so the "breathe" is emulated — redraw the symbol each
+        // frame at a smoothly swelling scale (centered on a fixed canvas
+        // so nothing clips and the icon doesn't wander), fill it pink,
+        // and opt out of template rendering so the menu bar keeps the
+        // color.
+        let swell = 1.0 + Self.maxSwell * (0.5 - 0.5 * cos(2 * .pi * pulsePhase))
         let size = base.size
-        let tinted = NSImage(size: size)
+        let canvas = NSSize(width: ceil(size.width * (1 + Self.maxSwell)),
+                           height: ceil(size.height * (1 + Self.maxSwell)))
+        let tinted = NSImage(size: canvas)
         tinted.lockFocus()
-        base.draw(in: NSRect(origin: .zero, size: size))
+        let w = size.width * swell
+        let h = size.height * swell
+        base.draw(in: NSRect(x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, width: w, height: h))
         NSColor.systemPink.withAlphaComponent(0.95).set()
-        NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
+        NSRect(origin: .zero, size: canvas).fill(using: .sourceAtop)
         tinted.unlockFocus()
         tinted.isTemplate = false
         return tinted
     }
+
+    /// How far the symbol swells at the peak of the pulse.
+    private static let maxSwell: Double = 0.18
 }
 
 // MARK: - Menu bar window
