@@ -46,11 +46,12 @@ struct PulseWidgetView: View {
         }
     }
 
-    /// Medium: up to five sessions.
+    /// Medium: up to three sessions — a two-line action won't fit five
+    /// rows in the fixed ~170 pt height (wrapping beats truncation here).
     private var mediumList: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
-            ForEach(entry.state!.sessions.prefix(5)) { session in
+            ForEach(entry.state!.sessions.prefix(3)) { session in
                 PulseRow(session: session, showsElapsed: true)
             }
             Spacer(minLength: 0)
@@ -127,10 +128,14 @@ struct PulseRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                // Wrap, don't truncate: small allows 3 lines of the
+                // action, medium 2 (room for that in ~170 pt is three
+                // rows, see mediumList).
                 Text(rowAction)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(showsElapsed ? 1 : 2)
+                    .lineLimit(showsElapsed ? 2 : 3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 2)
             if showsElapsed {
