@@ -11,16 +11,39 @@ import SwiftUI
 struct MenuBarLabel: View {
     var activeCount: Int
 
+    private var isActive: Bool { activeCount > 0 }
+
     var body: some View {
         Label {
-            Text(activeCount > 0 ? "\(activeCount) active" : "Pulse")
+            Text(isActive ? "\(activeCount) active" : "Pulse")
         } icon: {
-            // One symbol, always visible — color + fill carry the state:
-            // dim gray when idle, pink fill when something is running.
-            Image(systemName: "sparkles")
-                .symbolVariant(activeCount > 0 ? .fill : .none)
-                .foregroundStyle(activeCount > 0 ? .pink : .secondary)
+            // The menu bar ignores SwiftUI tinting (it re-renders the label
+            // as a system template image), so the pink state is produced by
+            // hand-tinting an NSImage and marking it non-template.
+            Image(nsImage: iconImage)
         }
+    }
+
+    private var iconImage: NSImage {
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+        let symbol = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "Claude Pulse")?.withSymbolConfiguration(config)
+        guard let base = symbol else { return NSImage() }
+        guard isActive else {
+            // Idle: plain template image — adapts to light/dark menu bar.
+            base.isTemplate = true
+            return base
+        }
+        // Active: draw the symbol, fill it pink, and opt out of template
+        // rendering so the menu bar keeps the color.
+        let size = base.size
+        let tinted = NSImage(size: size)
+        tinted.lockFocus()
+        base.draw(in: NSRect(origin: .zero, size: size))
+        NSColor.systemPink.withAlphaComponent(0.95).set()
+        NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
+        tinted.unlockFocus()
+        tinted.isTemplate = false
+        return tinted
     }
 }
 

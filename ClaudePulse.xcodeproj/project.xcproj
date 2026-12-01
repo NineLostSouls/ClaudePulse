@@ -26,14 +26,9 @@
           ],
         },
       ],
-    }, {
-      "kind": "folder",
-      "path": "Shared",
-      "target-membership": [
-        "ClaudePulse",
-        "ClaudePulseWidgetExtension",
-      ],
-    }, {
+    },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "ClaudePulse", "ClaudePulseWidgetExtension" ] },
+    {
       "kind": "group",
       "name": "Frameworks",
       "children": [
@@ -73,6 +68,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
+        "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_LSUIElement": "YES",
@@ -109,6 +105,8 @@
         "ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME": "WidgetBackground",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
+        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "ClaudePulseWidget/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "ClaudePulse",
