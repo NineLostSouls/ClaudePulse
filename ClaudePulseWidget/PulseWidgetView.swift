@@ -89,9 +89,11 @@ struct PulseWidgetView: View {
 
     private var appNotRunning: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: "sparkles.circle.dashed")
+            // Plain "sparkles" only: on macOS 27 the widget's archived-view
+            // renderer faults on decorated variants (e.g. "sparkles.circle").
+            Image(systemName: "sparkles")
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.tertiary)
             Text("Claude Pulse isn't running")
                 .font(.callout)
             Text("Open the ClaudePulse menu-bar app to start tracking.")

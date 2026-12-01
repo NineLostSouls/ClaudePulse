@@ -5,6 +5,7 @@
 
 import WidgetKit
 import SwiftUI
+import os
 
 struct PulseEntry: TimelineEntry {
     let date: Date
@@ -14,18 +15,30 @@ struct PulseEntry: TimelineEntry {
 }
 
 struct PulseProvider: TimelineProvider {
+    private let log = os.Logger(
+        subsystem: "com.claudepulse.ClaudePulse",
+        category: "PulseProvider"
+    )
+
     func placeholder(in context: Context) -> PulseEntry {
         PulseEntry(date: .now, state: .samples)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PulseEntry) -> Void) {
+        // Marker: the extension has no visible UI, so these logs are the
+        // only proof the provider is being asked for data at all.
+        log.info("getSnapshot")
         completion(PulseEntry(date: .now, state: StateBridge.read()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PulseEntry>) -> Void) {
+        log.info("getTimeline")
         let entry = PulseEntry(date: .now, state: StateBridge.read())
         // Self-refresh as a backstop; the app also pushes reloads on change.
-        let next = Calendar.current.date(byAdding: .second, value: 15, to: .now) ?? .now
+        // 60 s, not 15: macOS 27's chronod budget throttles high-frequency
+        // refreshes, so a greedy deadline just gets deferred — the app's
+        // throttled pushes are the primary update channel.
+        let next = Calendar.current.date(byAdding: .second, value: 60, to: .now) ?? .now
         completion(Timeline(entries: [entry], policy: .after(next)))
     }
 }

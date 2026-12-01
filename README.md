@@ -18,7 +18,7 @@ Claude Code keeps (undocumented) state files on disk. Claude Pulse watches them:
 | `~/.claude/projects/<cwd>/<sessionId>.jsonl` | The transcript. Tailled incrementally (byte-offset per session) to extract the latest assistant action. |
 
 - A 5-second timer plus FSEvents on the three directories drive re-scans; liveness is checked with `kill(pid, 0)`.
-- When anything changes, the app writes a small bridge file (`~/Library/Containers/com.claudepulse.ClaudePulse.ClaudePulseWidget/Data/state.json` — inside the widget extension's own container) and calls `WidgetCenter.reloadTimelines(ofKind:)`. The widget re-reads the bridge file and also self-refreshes every 15 s as a backstop.
+- When anything changes, the app writes a small bridge file (`~/Library/Containers/com.claudepulse.ClaudePulse.ClaudePulseWidget/Data/state.json` — inside the widget extension's own container) and asks `WidgetCenter` for a timeline reload, throttled to at most one per 15 s (macOS 27's chronod defers more frequent reloads, and the file itself is always current). The widget re-reads the bridge file on every reload and also self-refreshes every 60 s as a backstop.
 
 **Caveat**: these file formats are not a documented, versioned API — they can change or move in future Claude Code releases. All decoding is defensive (every field optional, unknown values tolerated) and paths are centralized in `Shared/PulsePaths.swift`, so a breakage should degrade gracefully rather than crash, and is a one-file fix.
 

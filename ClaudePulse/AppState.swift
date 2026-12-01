@@ -32,6 +32,10 @@ final class AppState {
     /// transcript is quiet.
     @ObservationIgnored private var lastActions: [String: String?] = [:]
     @ObservationIgnored private var lastPublished: [PulseSession] = []
+    /// Timestamp of the last `reloadTimelines` call. macOS 27's chronod
+    /// defers reloads it considers too frequent, so pushing on every 5 s
+    /// state change mostly queues deferred no-ops; 15 s is the floor.
+    @ObservationIgnored private var lastReloadAt: Date?
 
     /// Phase (0…1) of the menu-bar icon's breathing pulse, driven at ~30 fps
     /// while at least one session is active. The menu bar flattens SwiftUI
@@ -146,7 +150,17 @@ final class AppState {
 
         if changed {
             StateBridge.write(PulseState(generatedAt: Date(), sessions: enriched))
-            WidgetCenter.shared.reloadTimelines(ofKind: PulseWidgetKind.id)
+            // The bridge file is the source of truth and is now current;
+            // throttle the reload ask so chronod's refresh budget isn't
+            // burned on changes it would only defer anyway.
+            let now = Date()
+            if let last = lastReloadAt, now.timeIntervalSince(last) < 15 {
+                // Skipped: the widget's 60 s backstop (or the next
+                // un-throttled change) will pick the file up.
+            } else {
+                lastReloadAt = now
+                WidgetCenter.shared.reloadTimelines(ofKind: PulseWidgetKind.id)
+            }
         }
     }
 
