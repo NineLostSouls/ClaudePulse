@@ -38,10 +38,12 @@ struct MenuBarLabel: View {
         // Active: the menu bar flattens SF Symbol animation to a static
         // image, so the "breathe" is emulated — redraw the symbol each
         // frame at a smoothly swelling scale (centered on a fixed canvas
-        // so nothing clips and the icon doesn't wander), fill it pink,
-        // and opt out of template rendering so the menu bar keeps the
-        // color.
-        let swell = 1.0 + Self.maxSwell * (0.5 - 0.5 * cos(2 * .pi * pulsePhase))
+        // so nothing clips and the icon doesn't wander) and fade its pink
+        // between dim and full over the same wave. The fade is what makes
+        // the pulse actually visible; the swell alone was lost at menu-bar
+        // size. isTemplate = false keeps the color.
+        let wave = 0.5 - 0.5 * cos(2 * .pi * pulsePhase)
+        let swell = 1.0 + Self.maxSwell * wave
         let size = base.size
         let canvas = NSSize(width: ceil(size.width * (1 + Self.maxSwell)),
                            height: ceil(size.height * (1 + Self.maxSwell)))
@@ -50,7 +52,7 @@ struct MenuBarLabel: View {
         let w = size.width * swell
         let h = size.height * swell
         base.draw(in: NSRect(x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, width: w, height: h))
-        NSColor.systemPink.withAlphaComponent(0.95).set()
+        NSColor.systemPink.withAlphaComponent(0.35 + 0.6 * wave).set()
         NSRect(origin: .zero, size: canvas).fill(using: .sourceAtop)
         tinted.unlockFocus()
         tinted.isTemplate = false
